@@ -641,6 +641,10 @@ void MemoryControllerStats::printStats(bool finalStats, unsigned myChannel,
 {
     // if we are not at the end of the epoch, make sure to adjust for the actual number of
     // cycles elapsed
+    /*
+    currentClockCycle % (config.EPOCH_LENGTH + 1)
+    optimized version of condition below???
+    */
     uint64_t cyclesElapsed = (currentClockCycle % config.EPOCH_LENGTH == 0)
                                  ? config.EPOCH_LENGTH
                                  : currentClockCycle % config.EPOCH_LENGTH;

@@ -282,7 +282,29 @@ void PIMKernel::changeBank(pimBankType pb_type, int& ch_idx, int& ra_idx, int& b
 
 void PIMKernel::preloadGemv(NumpyBurstType* operand, unsigned starting_row, unsigned starting_col)
 {
-    int input_tile_size = num_grfA_;
+    /*
+    uint32_t batch_size = 1;
+    uint32_t output_dim = 4096;
+    uint32_t input_dim = 1024;
+
+    num_grf_ = num_grfA_ = num_grfB_ = 8;
+    
+    kerneltestcases.cpp sets (via make_pim_kernel())
+    int numPIMChan = 64;
+    int numPIMRank = 1;
+
+    since num_total_pim_blocks_ = num_pim_blocks_ * num_pim_chans_ * num_pim_ranks_;
+    and output_tile_size = num_grfB_ * num_total_pim_blocks_;
+
+    and NUM_PIM_BLOCKS=8
+
+    output_tile_size = 8 * (8 * 64 * 1)
+    = 4096
+
+    bshape values are unknown w/o reading numpy- assume large values for indices 0 and 1
+    */
+
+    int input_tile_size = num_grfA_; // 8
     int output_tile_size = num_grfB_ * num_total_pim_blocks_;
 
     int ch_idx = 0, ra_idx = 0, bg_idx = 0, bank_idx = 0;
@@ -296,20 +318,20 @@ void PIMKernel::preloadGemv(NumpyBurstType* operand, unsigned starting_row, unsi
     {
         for (int x = 0; x < operand->bShape[1]; x += input_tile_size)
         {
-            bool is_odd = ((x / input_tile_size) % 2 == 1) ? true : false;
+            bool is_odd = ((x / input_tile_size) % 2 == 1) ? true : false; // unnecessary math, can just alternate a boolean
 
-            for (int tiled_y = 0; tiled_y < output_tile_size; tiled_y += num_grfB_)
+            for (int tiled_y = 0; tiled_y < output_tile_size; tiled_y += num_grfB_) // splitting bShape into tiles size 8x4096
             {
                 row = (is_odd) ? odd_starting_row : even_starting_row;
                 col = (is_odd) ? odd_starting_col : even_starting_col;
 
-                for (int grfb_idx = 0; grfb_idx < num_grfB_; grfb_idx++)
+                for (int grfb_idx = 0; grfb_idx < num_grfB_; grfb_idx++) // for every B vector register
                 {
-                    for (int grfa_idx = 0; grfa_idx < num_grfA_; grfa_idx++, col++)
+                    for (int grfa_idx = 0; grfa_idx < num_grfA_; grfa_idx++, col++) // get every A vector register ()
                     {
                         addr = pim_addr_mgr_->addrGenSafe(ch_idx, ra_idx, bg_idx, bank_idx + is_odd,
                                                           row, col);
-                        int d_idx = (y + tiled_y + grfb_idx) * operand->bShape[1] + x + grfa_idx;
+                        int d_idx = (y + tiled_y + grfb_idx) * operand->bShape[1] + x + grfa_idx; // "flat" address, presumably.
                         mem_->addTransaction(true, addr, &operand->bData[d_idx]);
                     }
                 }
