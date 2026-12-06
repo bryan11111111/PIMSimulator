@@ -168,6 +168,7 @@ void MemoryController::setBankStates(size_t rank, size_t bank, CurrentBankState 
 
 void MemoryController::updateCommandQueue(BusPacket* poppedBusPacket)
 {
+    // this fn js handles timing i think
     if (poppedBusPacket->busPacketType == WRITE)
     {
         writeDataToSend.push_back(new BusPacket(
@@ -192,16 +193,20 @@ void MemoryController::updateCommandQueue(BusPacket* poppedBusPacket)
             {
                 for (size_t j = 0; j < config.NUM_BANKS; j++)
                 {
+
+                    // for every bank thats not on the same rank as the one the bus pkckets operatin in
                     if (i != poppedBusPacket->rank)
                     {
+                        // set some delay who cares
                         if (bankStates[i][j].currentBankState == RowActive)
                         {
                             setBankStatesRW(i, j, config.BL / 2 + config.tRTRS,
                                             config.READ_TO_WRITE_DELAY);
                         }
                     }
-                    else
+                    else // if the banks on the same rank
                     {
+                        // set some timing that idc bout
                         uint64_t RdCycle =
                             max((am.isSameBankgroup(j, bank) ? config.tCCDL : config.tCCDS),
                                 config.BL / 2);
@@ -339,7 +344,7 @@ void MemoryController::updateTransactionQueue()
 
             // now that we know there is room in the command queue, we can remove from
             // the transaction queue
-            transactionQueue.erase(transactionQueue.begin() + i);
+            transactionQueue.erase(transactionQueue.begin() + i); // pop the transaction queue. fifo
             BusPacket* command;
 
             // create read or write command and enqueue it
@@ -353,6 +358,8 @@ void MemoryController::updateTransactionQueue()
             // If we have a read, save the transaction so when the data comes back
             // in a bus packet, we can staple it back into a transaction and return it
             if (transaction->transactionType == DATA_READ)
+                // REUSING TRANSACTION l8r
+
                 pendingReadTransactions.push_back(transaction);
             else
                 // just delete the transaction now that it's a buspacket

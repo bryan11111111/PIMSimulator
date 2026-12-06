@@ -156,6 +156,9 @@ MemorySystem::~MemorySystem()
     //    ERROR("MEMORY SYSTEM DESTRUCTOR with ID "<<systemID);
     //    abort();
 
+    // holy crud sm aura from memory system
+    // here i was thinkin memory controller was its parent
+    // the memory system said "if i fall, you fall with me"
     delete (memoryController);
 
     for (size_t i = 0; i < num_ranks_; i++)
@@ -244,7 +247,7 @@ void MemorySystem::update()
         memoryController->addTransaction(pendingTransactions.front());
         pendingTransactions.pop_front();
     }
-    memoryController->update();
+    memoryController->update(); // update transaction queue and command queues for bus packets
 
     // simply increments the currentClockCycle field for each object
     for (size_t i = 0; i < num_ranks_; i++)

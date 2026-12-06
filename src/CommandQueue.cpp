@@ -214,14 +214,16 @@ bool CommandQueue::process_command(BusPacket** busPacket)
     //         return false;
     do
     {
-        vector<BusPacket*>& queue = getCommandQueue(nextRank, nextBank);
+        vector<BusPacket*>& queue = getCommandQueue(nextRank, nextBank); // queues[rank][bank] or queues[rank][0]
+        // dpeeends on queueing structure
+        
         for (size_t i = 0; i < queue.size(); i++)
         {
             BusPacket* packet = queue[i];
 
             if (isIssuable(packet))
             {
-                if (i != 0 && queue[i]->tag.find("BAR", 0) != std::string::npos)
+                if (i != 0 && queue[i]->tag.find("BAR", 0) != std::string::npos) // barrier
                 {
                     break;
                 }
@@ -236,13 +238,13 @@ bool CommandQueue::process_command(BusPacket** busPacket)
                             depend = true;
                             break;
                         }
-                        if (queue[j]->tag.find("BAR", 0) != std::string::npos)
+                        if (queue[j]->tag.find("BAR", 0) != std::string::npos) // barrier
                         {
                             depend = true;
                             break;
                         }
                     }
-                    if (!depend)
+                    if (!depend) // if packet isnt a barrier and none of the previous packets are accessing the same position
                     {
                         *busPacket = packet;
                         queue.erase(queue.begin() + i);
@@ -252,16 +254,20 @@ bool CommandQueue::process_command(BusPacket** busPacket)
             }
         }
 
+        // we have a bus packet 'busPacket'
+
         for (size_t i = 0; i < queue.size(); i++)
         {
-            if (i != 0 && queue[i]->tag.find("BAR", 0) != std::string::npos)
+            if (i != 0 && queue[i]->tag.find("BAR", 0) != std::string::npos) // barrier
             {
                 break;
             }
 
+            // for each packet, if its bank is idle
             BusPacket* packet = queue[i];
             if (bankStates[packet->rank][packet->bank].currentBankState == Idle)
             {
+                // then lets make a new bus packet to activate that bus
                 *busPacket =
                     new BusPacket(ACTIVATE, packet->physicalAddress, packet->column, packet->row,
                                   packet->rank, packet->bank, nullptr, dramsimLog, packet->tag);

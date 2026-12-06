@@ -85,7 +85,7 @@ void AddrMapping::addressMapping(uint64_t physicalAddress, unsigned& newTransact
     // bits (3 bits for a single channel DDR system) are thrown away before mapping the other bits
     physicalAddress >>= byteOffsetWidth;
 
-    // The next thing we have to consider is that when a request is made for a
+    // The next thing we have to consider is that when a request is made for a (a what??? transaction???)
     // we've taken into account the granulaity of a single burst by shifting
     // off the bottom 3 bits, but a transaction has to take into account the
     // burst length (i.e. the requests will be aligned to cache line sizes which
