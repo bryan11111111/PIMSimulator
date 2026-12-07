@@ -18,6 +18,7 @@
 
 #include "AddressMapping.h"
 #include "SystemConfiguration.h"
+#include "PIMBlock.h"
 
 namespace DRAMSim
 {
@@ -34,6 +35,7 @@ class Configuration
         HISTOGRAM_BIN_SIZE = getConfigParam(UINT, "HISTOGRAM_BIN_SIZE");
         JEDEC_DATA_BUS_BITS = getConfigParam(UINT, "JEDEC_DATA_BUS_BITS");
         NUM_BANKS = getConfigParam(UINT, "NUM_BANKS");
+        NUM_BIT_FIDELITY = getConfigParam(UINT, "NUM_BIT_FIDELITY");
         NUM_COLS = getConfigParam(UINT, "NUM_COLS");
         NUM_CHANS = getConfigParam(UINT, "NUM_CHANS");
         NUM_PIM_BLOCKS = getConfigParam(UINT, "NUM_PIM_BLOCKS");
@@ -86,6 +88,8 @@ class Configuration
         WRITE_TO_READ_DELAY_B_SHORT = (WL + BL / 2 + tWTRS);  // interbank
         WRITE_TO_READ_DELAY_R = max((int)(WL + BL / 2 + tRTRS) - (int)RL, (int)0);
 
+        pimblock_defSqrt2FromCfg();
+
         if (NUM_CHANS == 0)
         {
             throw invalid_argument("Not allowed zero channel");
@@ -131,6 +135,7 @@ class Configuration
     unsigned HISTOGRAM_BIN_SIZE;
     unsigned JEDEC_DATA_BUS_BITS;
     unsigned NUM_BANKS;
+    unsigned NUM_BIT_FIDELITY;
     unsigned NUM_COLS;
     unsigned NUM_CHANS;
     unsigned NUM_PIM_BLOCKS;

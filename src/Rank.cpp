@@ -373,6 +373,16 @@ void Rank::writeSb(BusPacket* packet)
 #endif
 }
 
+// "dramMode::SB" - standard bank mode
+// "dramMode::HAB_PIM" - pim mode. just forwards pcaket to pim
+// "dramMode::HAB" - host-addressed broadcast - reads data in concurrnet accesses
+
+/* from readme:
+* SB mode: standard DRAM operation
+* HAB mode: Allowing concurrent accesses to multiple banks with a single DRAM command
+* PIM mode: Triggers the execution of PIM instructions on the CRF by DRAM Command
+*/
+
 void Rank::sendToBank(BusPacket* packet)
 {
     switch (packet->busPacketType)

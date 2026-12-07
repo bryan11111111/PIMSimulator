@@ -111,7 +111,7 @@ class PIMRank : public SimulatorObject
     }
     unsigned inline masked2accessibleRA(unsigned row)
     {
-        return (row & ((1 << 13) - 1));
+        return (row & ((1 << 13) - 1)); // mask with 12 bits
     }
 
     Rank* rank;

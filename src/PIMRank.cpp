@@ -141,6 +141,7 @@ bool PIMRank::isToggleCond(BusPacket* packet)
     }
 }
 
+// called from rank.cpp for hab mode
 void PIMRank::readHab(BusPacket* packet)
 {
     if (isReservedRA(packet->row))  // ignored
@@ -161,6 +162,7 @@ void PIMRank::readHab(BusPacket* packet)
     }
 }
 
+// called from rank.cpp for hab mode
 void PIMRank::writeHab(BusPacket* packet)
 {
     if (packet->row == config.PIM_REG_RA)  // WRIO to PIM Broadcasting
@@ -320,10 +322,11 @@ void PIMRank::writeOpd(int pb, BurstType& bst, PIMOpdType type, BusPacket* packe
     }
 }
 
+// called from rank.cpp for hab_pim mode
 void PIMRank::doPIM(BusPacket* packet)
 {
     PIMCmd cCmd;
-    packet->row = masked2accessibleRA(packet->row);
+    packet->row = masked2accessibleRA(packet->row); // mask 12 bits
     do
     {
         cCmd.fromInt(crf.data[pimPC_]);
@@ -336,6 +339,7 @@ void PIMRank::doPIM(BusPacket* packet)
                              << "] " << cCmd.toStr() << " @ " << currentClockCycle);
         }
 
+        // very shoddily written interpreter lopping mechanism
         if (cCmd.type_ == PIMCmdType::EXIT)
         {
             crfExit_ = true;
@@ -392,6 +396,7 @@ void PIMRank::doPIM(BusPacket* packet)
                     lastRepeatIdx_ = -1;
             }
 
+            // for each pim block run the given command
             for (int pimblock_id = 0; pimblock_id < config.NUM_PIM_BLOCKS; pimblock_id++)
             {
                 doPIMBlock(packet, cCmd, pimblock_id);
@@ -416,6 +421,11 @@ void PIMRank::doPIM(BusPacket* packet)
 
 void PIMRank::doPIMBlock(BusPacket* packet, PIMCmd cCmd, int pimblock_id)
 {
+    // by defalt, dst, src0, and src1 are (PIMOpdType::A_OUT). so a read command will read data from the pim blocks aOut
+    // a write will write to the pim blocks aOut. that's the only place where aOut is set fyi.
+
+    // isAuto_ is false by default, same with is_mac. src0Idx and src1Idx is 0.
+
     if (cCmd.type_ == PIMCmdType::FILL || cCmd.type_ == PIMCmdType::MOV)
     {
         BurstType bst;
@@ -434,9 +444,14 @@ void PIMRank::doPIMBlock(BusPacket* packet, PIMCmd cCmd, int pimblock_id)
         BurstType dstBst;
         BurstType src0Bst;
         BurstType src1Bst;
+
+        // using the given pim block, read data into bursts
         readOpd(pimblock_id, src0Bst, cCmd.src0_, packet, cCmd.src0Idx_, cCmd.isAuto_, false);
         readOpd(pimblock_id, src1Bst, cCmd.src1_, packet, cCmd.src1Idx_, cCmd.isAuto_, false);
 
+        // using a given pim block, perform this operation between src0Bst and src1Bst and store it in dstBst
+        // bursts are temporary; after this operation, the actual data is written to aOut
+        
         if (cCmd.type_ == PIMCmdType::ADD)
             // dstBst = src0Bst + src1Bst;
             pimBlocks[pimblock_id].add(dstBst, src0Bst, src1Bst);

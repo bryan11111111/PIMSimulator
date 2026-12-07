@@ -282,8 +282,8 @@ void PIMKernel::changeBank(pimBankType pb_type, int& ch_idx, int& ra_idx, int& b
 
 void PIMKernel::preloadGemv(NumpyBurstType* operand, unsigned starting_row, unsigned starting_col)
 {
-    int input_tile_size = num_grfA_;
-    int output_tile_size = num_grfB_ * num_total_pim_blocks_;
+    int input_tile_size = num_grfA_; // 8
+    int output_tile_size = num_grfB_ * num_total_pim_blocks_; // 8 * (num_pim_blocks_ * num channels * num ranks) i.e. 8 * (8 * 64 * 1 [usually]) = 64^2 = 4096
 
     int ch_idx = 0, ra_idx = 0, bg_idx = 0, bank_idx = 0;
     unsigned row = 0, col = 0;

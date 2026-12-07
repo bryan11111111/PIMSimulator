@@ -23,6 +23,8 @@
 
 using namespace std;
 
+void pimblock_defSqrt2FromCfg();
+
 namespace DRAMSim
 {
 class PIMBlock
@@ -45,11 +47,15 @@ class PIMBlock
     void mul(BurstType& dstBst, BurstType& src0Bst, BurstType& src1Bst);
     void mad(BurstType& dstBst, BurstType& src0Bst, BurstType& src1Bst, BurstType& src2Bst);
 
+    void hmd(BurstType& src0Bst, BurstType& src1Bst);
+
     std::string print();
 
   private:
     PIMPrecision pimPrecision_;
 };
+
+
 
 }  // namespace DRAMSim
 #endif
