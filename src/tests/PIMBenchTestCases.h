@@ -34,7 +34,7 @@ class PIMBenchTestCase
                                                          256 * 64 * 2);
         // # of pim channel = 64, # of pim rank = 1
         kernel_ = make_shared<PIMKernel>(pim_mem_, 64, 1);
-        dim_data_ = new DataDim(kernel_type_, batch_, out_, in_, false);
+        dim_data_ = new DataDim(kernel_type_, batch_, out_, 0, in_, false);
     }
 
     virtual ~PIMBenchTestCase()
@@ -88,6 +88,10 @@ class PIMBenchTestCase
         {
             return string{"RELU"};
         }
+        else if (k == KernelType::SWP)
+        {
+            return string{"SWP"};
+        }
         else
         {
             throw invalid_argument("Invalid kernel type");
@@ -137,9 +141,9 @@ class GemvPIMBenchTest : public PIMBenchTestCase
             uint32_t input_data_size_in_byte =
                 dim_data_->getDataSize(dim_data_->input_dim_, dim_data_->batch_size_);
             uint32_t output_data_size_in_byte =
-                dim_data_->getDataSize(dim_data_->output_dim_, dim_data_->batch_size_);
+                dim_data_->getDataSize(dim_data_->output_dim0_, dim_data_->batch_size_);
             uint32_t weight_data_size_in_byte =
-                dim_data_->getDataSize(dim_data_->output_dim_, dim_data_->input_dim_);
+                dim_data_->getDataSize(dim_data_->output_dim0_, dim_data_->input_dim_);
             starting_addr = genMemTraffic(mem_, false, weight_data_size_in_byte, starting_addr);
             starting_addr = genMemTraffic(mem_, false, input_data_size_in_byte, starting_addr);
             run(mem_, &cycle);
@@ -158,7 +162,8 @@ class EltPIMBenchTest : public PIMBenchTestCase
     {
         input_row0_ = 0;
         input_row1_ = 128;
-        result_row_ = 256;
+        result_row0_ = 256;
+        result_row1_ = 384;
     }
 
     uint64_t measureCycle(bool is_pim_ = false)
@@ -168,8 +173,8 @@ class EltPIMBenchTest : public PIMBenchTestCase
 
         if (is_pim_ == true)
         {
-            kernel_->executeEltwise(dim_data_->output_npbst_.getTotalDim(), pimBankType::ALL_BANK,
-                                    kernel_type_, input_row0_, result_row_, input_row1_);
+            kernel_->executeEltwise(dim_data_->output_npbst0_.getTotalDim(), pimBankType::ALL_BANK,
+                                    kernel_type_, input_row0_, result_row0_, input_row1_);
             kernel_->runPIM();
             cycle = kernel_->getCycle();
         }
@@ -180,7 +185,7 @@ class EltPIMBenchTest : public PIMBenchTestCase
             uint32_t input1_data_size_in_byte =
                 dim_data_->getDataSize(dim_data_->input_dim_, dim_data_->batch_size_);
             uint32_t output_data_size_in_byte =
-                dim_data_->getDataSize(dim_data_->output_dim_, dim_data_->batch_size_);
+                dim_data_->getDataSize(dim_data_->output_dim0_, dim_data_->batch_size_);
             starting_addr = genMemTraffic(mem_, false, input_data_size_in_byte, starting_addr);
             starting_addr = genMemTraffic(mem_, false, input1_data_size_in_byte, starting_addr);
             run(mem_, &cycle);
@@ -194,7 +199,8 @@ class EltPIMBenchTest : public PIMBenchTestCase
     // for PIM
     unsigned input_row0_;
     unsigned input_row1_;
-    unsigned result_row_;
+    unsigned result_row0_;
+    unsigned result_row1_;
 };
 
 class ActPIMBenchTest : public PIMBenchTestCase
@@ -204,7 +210,7 @@ class ActPIMBenchTest : public PIMBenchTestCase
         : PIMBenchTestCase(k, b, out, in)
     {
         input_row0_ = 0;
-        result_row_ = 256;
+        result_row0_ = 256;
     }
 
     uint64_t measureCycle(bool is_pim_ = false)
@@ -214,8 +220,8 @@ class ActPIMBenchTest : public PIMBenchTestCase
 
         if (is_pim_ == true)
         {
-            kernel_->executeEltwise(dim_data_->output_npbst_.getTotalDim(), pimBankType::ALL_BANK,
-                                    KernelType::RELU, input_row0_, result_row_, 0);
+            kernel_->executeEltwise(dim_data_->output_npbst0_.getTotalDim(), pimBankType::ALL_BANK,
+                                    KernelType::RELU, input_row0_, result_row0_);
             kernel_->runPIM();
             cycle = kernel_->getCycle();
         }
@@ -224,7 +230,7 @@ class ActPIMBenchTest : public PIMBenchTestCase
             uint32_t input_data_size_in_byte =
                 dim_data_->getDataSize(dim_data_->input_dim_, dim_data_->batch_size_);
             uint32_t output_data_size_in_byte =
-                dim_data_->getDataSize(dim_data_->output_dim_, dim_data_->batch_size_);
+                dim_data_->getDataSize(dim_data_->output_dim0_, dim_data_->batch_size_);
             starting_addr = genMemTraffic(mem_, false, input_data_size_in_byte, starting_addr);
             run(mem_, &cycle);
             genMemTraffic(mem_, true, output_data_size_in_byte, starting_addr);  // result-vec
@@ -236,7 +242,7 @@ class ActPIMBenchTest : public PIMBenchTestCase
   private:
     // for PIM
     unsigned input_row0_;
-    unsigned result_row_;
+    unsigned result_row0_;
 };
 
 class PIMBenchFixture : public testing::Test

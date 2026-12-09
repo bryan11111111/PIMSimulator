@@ -112,8 +112,10 @@ class PIMKernelFixture : public testing::Test
         printFailVector();
     }
 
+    // this code defines what goes where in a test case
+    
     BurstType* getResultPIM(KernelType kn_type, DataDim* dim_data, shared_ptr<PIMKernel> kernel,
-                            BurstType* result)
+                            BurstType* result0, BurstType* result1)
     {
         switch (kn_type)
         {
@@ -122,10 +124,10 @@ class PIMKernelFixture : public testing::Test
                 kernel->preloadGemv(&dim_data->weight_npbst_);
                 kernel->executeGemv(&dim_data->weight_npbst_, &dim_data->input_npbst_, false);
                 unsigned end_col = kernel->getResultColGemv(
-                    dim_data->dimTobShape(dim_data->input_dim_), dim_data->output_dim_);
-                result = new BurstType[dim_data->output_dim_ * dim_data->batch_size_];
-                kernel->readResult(result, pimBankType::ODD_BANK,
-                                   dim_data->output_dim_ * dim_data->batch_size_, 0, 0, end_col);
+                    dim_data->dimTobShape(dim_data->input_dim_), dim_data->output_dim0_);
+                result0 = new BurstType[dim_data->output_dim0_ * dim_data->batch_size_];
+                kernel->readResult(result0, pimBankType::ODD_BANK,
+                                   dim_data->output_dim0_ * dim_data->batch_size_, 0, 0, end_col);
                 break;
             }
             case KernelType::ADD:
@@ -133,26 +135,47 @@ class PIMKernelFixture : public testing::Test
             {
                 int input_row0 = 0;
                 int input_row1 = 128;
-                int result_row = 256;
+                int result_row0 = 256;
                 kernel->preloadNoReplacement(&dim_data->input_npbst_, input_row0, 0);
                 kernel->preloadNoReplacement(&dim_data->input1_npbst_, input_row1, 0);
-                kernel->executeEltwise(dim_data->dimTobShape(dim_data->output_dim_),
-                                       pimBankType::ALL_BANK, kn_type, input_row0, result_row,
-                                       input_row1);
-                result = new BurstType[dim_data->output_dim_];
-                kernel->readData(result, dim_data->dimTobShape(dim_data->output_dim_), result_row,
+                kernel->executeEltwise(dim_data->dimTobShape(dim_data->output_dim0_),
+                                       pimBankType::ALL_BANK, kn_type, input_row0, result_row0,
+                                       input_row1, 0);
+                result0 = new BurstType[dim_data->output_dim0_];
+                kernel->readData(result0, dim_data->dimTobShape(dim_data->output_dim0_), result_row0,
                                  0);
+                break;
+            }
+            case KernelType::SWP:
+            {
+                int input_row0 = 0;
+                int input_row1 = 128;
+                int result_row0 = 256;
+                int result_row1 = 384;
+                
+                // read all the input data into the respective rows
+                kernel->preloadNoReplacement(&dim_data->input_npbst_, input_row0, 0);
+                kernel->preloadNoReplacement(&dim_data->input1_npbst_, input_row1, 0);
+                kernel->executeEltwise(dim_data->dimTobShape(dim_data->output_dim0_),
+                                       pimBankType::ALL_BANK, kn_type, input_row0, result_row0,
+                                       input_row1, result_row1);
+                result0 = new BurstType[dim_data->output_dim0_];
+                result1 = new BurstType[dim_data->output_dim1_];
+                kernel->readData(result0, dim_data->dimTobShape(dim_data->output_dim0_), result_row0,
+                            0);
+                kernel->readData(result1, dim_data->dimTobShape(dim_data->output_dim1_), result_row1,
+                            0);
                 break;
             }
             case KernelType::RELU:
             {
                 int input_row0 = 0;
-                int result_row = 256;
+                int result_row0 = 256;
                 kernel->preloadNoReplacement(&dim_data->input_npbst_, input_row0, 0);
-                kernel->executeEltwise(dim_data->dimTobShape(dim_data->output_dim_),
-                                       pimBankType::ALL_BANK, kn_type, input_row0, result_row);
-                result = new BurstType[dim_data->output_dim_];
-                kernel->readData(result, dim_data->dimTobShape(dim_data->output_dim_), result_row,
+                kernel->executeEltwise(dim_data->dimTobShape(dim_data->output_dim0_),
+                                       pimBankType::ALL_BANK, kn_type, input_row0, result_row0, 0, 0);
+                result0 = new BurstType[dim_data->output_dim0_];
+                kernel->readData(result0, dim_data->dimTobShape(dim_data->output_dim0_), result_row0,
                                  0);
                 break;
             }
@@ -164,10 +187,10 @@ class PIMKernelFixture : public testing::Test
             }
         }
         kernel->runPIM();
-        return result;
+        return result0;
     }
 
-    void expectAccuracy(KernelType kn_type, int num_tests, NumpyBurstType precalculated_result,
+    void expectAccuracy(KernelType kn_type, int num_tests, NumpyBurstType precalculated_result0,
                         uint32_t stride = 16)
     {
         switch (kn_type)
@@ -176,19 +199,66 @@ class PIMKernelFixture : public testing::Test
             {
                 for (int i = 0; i < num_tests; i++)
                 {
-                    EXPECT_FP16_EQ(result_[i].fp16ReduceSum(),
-                                   precalculated_result.getBurst(0).fp16Data_[i]);
-                    reduced_result_[i / stride].fp16Data_[i % stride] = result_[i].fp16ReduceSum();
+                    EXPECT_FP16_EQ(result0_[i].fp16ReduceSum(),
+                                   precalculated_result0.getBurst(0).fp16Data_[i]);
+                    reduced_result0_[i / stride].fp16Data_[i % stride] = result0_[i].fp16ReduceSum();
                 }
                 return;
             }
             case KernelType::ADD:
             case KernelType::MUL:
             case KernelType::RELU:
+            case KernelType::SWP:
             {
                 for (int i = 0; i < num_tests; i++)
                 {
-                    EXPECT_FP16_BST_EQ(result_[i], precalculated_result.getBurst(i));
+                    EXPECT_FP16_BST_EQ(result0_[i], precalculated_result0.getBurst(i));
+                }
+                return;
+            }
+            default:
+            {
+                ERROR("== Error - Unknown KernelType trying to run");
+                return;
+            }
+        }
+    }
+
+    void expectAccuracy(KernelType kn_type, int num_tests0, int num_tests1, NumpyBurstType precalculated_result0, NumpyBurstType precalculated_result1,
+                        uint32_t stride = 16)
+    {
+        switch (kn_type)
+        {
+            case KernelType::GEMV:
+            {
+                for (int i = 0; i < num_tests0; i++)
+                {
+                    EXPECT_FP16_EQ(result0_[i].fp16ReduceSum(),
+                                   precalculated_result0.getBurst(0).fp16Data_[i]);
+                    reduced_result0_[i / stride].fp16Data_[i % stride] = result0_[i].fp16ReduceSum();
+                }
+
+                for (int i = 0; i < num_tests1; i++)
+                {
+                    EXPECT_FP16_EQ(result1_[i].fp16ReduceSum(),
+                                precalculated_result1.getBurst(0).fp16Data_[i]);
+                    reduced_result1_[i / stride].fp16Data_[i % stride] = result1_[i].fp16ReduceSum();
+                }
+                return;
+            }
+            case KernelType::ADD:
+            case KernelType::MUL:
+            case KernelType::RELU:
+            case KernelType::SWP:
+            {
+                for (int i = 0; i < num_tests0; i++)
+                {
+                    EXPECT_FP16_BST_EQ(result0_[i], precalculated_result0.getBurst(i));
+                }
+
+                for (int i = 0; i < num_tests1; i++)
+                {
+                    EXPECT_FP16_BST_EQ(result1_[i], precalculated_result1.getBurst(i));
                 }
                 return;
             }
@@ -213,8 +283,10 @@ class PIMKernelFixture : public testing::Test
     }
 
     /* result data */
-    BurstType* result_;
-    BurstType* reduced_result_;
+    BurstType* result0_;
+    BurstType* result1_;
+    BurstType* reduced_result0_;
+    BurstType* reduced_result1_;
 
     /* stats */
     void testStatsClear()
@@ -224,7 +296,7 @@ class PIMKernelFixture : public testing::Test
 
     void printTestMessage()
     {
-        cout << ">>PIM Kernel Accuraccy Test" << endl;
+        cout << ">>PIM Kernel Accuracy Test" << endl;
     }
 
     void printFailVector()

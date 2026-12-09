@@ -11,6 +11,7 @@
  **************************************************************************************************/
 
 #include "tests/PIMCmdGen.h"
+#include "KernelAddrGen.h"
 
 #include <memory>
 
@@ -34,6 +35,9 @@ vector<PIMCmd> PIMCmdGen::getPIMCmds(KernelType ktype, int num_jump_to_be_taken,
             break;
         case KernelType::ADD:
             pim_kernel = make_unique<EltwisePIMKernel>(ktype);
+            break;
+        case KernelType::SWP:
+            pim_kernel = make_unique<EltwiseSwapPIMKernel>(ktype);
             break;
         case KernelType::GEMV:
             pim_kernel = make_unique<GemvPIMKernel>(ktype);

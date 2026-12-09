@@ -23,6 +23,8 @@
 using namespace std;
 using namespace DRAMSim;
 
+// commands are written to an individual ekrnel
+
 class IPIMCmd
 {
   public:
@@ -46,11 +48,14 @@ class EltwisePIMKernel : public IPIMCmd
         vector<PIMCmd> pim_cmds;
         PIMCmdType pimType = getPIMCmdType();
         vector<PIMCmd> tmp_cmds{
-            PIMCmd(PIMCmdType::FILL, PIMOpdType::GRF_A, PIMOpdType::EVEN_BANK),
-            PIMCmd(pimType, PIMOpdType::GRF_A, PIMOpdType::GRF_A, PIMOpdType::EVEN_BANK, 1),
-            PIMCmd(PIMCmdType::NOP, 7),
-            PIMCmd(PIMCmdType::FILL, PIMOpdType::GRF_B, PIMOpdType::ODD_BANK),
-            PIMCmd(pimType, PIMOpdType::GRF_B, PIMOpdType::GRF_B, PIMOpdType::ODD_BANK, 1),
+            // this code never adds the two registers together.
+            // instead, even bank is added to grf_a, and odd_bank to grf_b
+
+            PIMCmd(PIMCmdType::FILL, PIMOpdType::GRF_A, PIMOpdType::EVEN_BANK), // fill vector register A with the contents of the even bank
+            PIMCmd(pimType, PIMOpdType::GRF_A, PIMOpdType::GRF_A, PIMOpdType::EVEN_BANK, 1), // add/mul grf_a and even bank and store result in grf_a
+            PIMCmd(PIMCmdType::NOP, 7), // nop 7 times (why 7?)
+            PIMCmd(PIMCmdType::FILL, PIMOpdType::GRF_B, PIMOpdType::ODD_BANK), // fill grf b with odd bank
+            PIMCmd(pimType, PIMOpdType::GRF_B, PIMOpdType::GRF_B, PIMOpdType::ODD_BANK, 1), // add/mul grf_b and odd_bank, and store in grf_b
             PIMCmd(PIMCmdType::NOP, 7)};
         pim_cmds.assign(tmp_cmds.begin(), tmp_cmds.end());
         if (num_jump_to_be_taken != 0)
@@ -72,6 +77,30 @@ class EltwisePIMKernel : public IPIMCmd
             throw invalid_argument("Not supported element-wise operation");
     }
 };
+
+class EltwiseSwapPIMKernel : public IPIMCmd
+{
+  public:
+    EltwiseSwapPIMKernel(KernelType ktype) : IPIMCmd(ktype) {}
+    virtual vector<PIMCmd> generateKernel(int num_jump_to_be_taken,
+                                          int num_jump_to_be_taken_odd_bank = 0,
+                                          int num_jump_to_be_taken_even_bank = 0) override
+    {
+        vector<PIMCmd> pim_cmds;
+        vector<PIMCmd> tmp_cmds{
+            // swaps even and odd banks.
+            PIMCmd(PIMCmdType::SWP, PIMOpdType::EVEN_BANK, PIMOpdType::ODD_BANK),
+            PIMCmd(PIMCmdType::NOP, 7)};
+        pim_cmds.assign(tmp_cmds.begin(), tmp_cmds.end());
+        return pim_cmds;
+    }
+};
+
+// PIMCmd(PIMCmdType type, PIMOpdType dst, PIMOpdType src0, int is_auto = 0, int dst_idx = 0,
+//         int src0_idx = 0, int src1_idx = 0, int is_relu = 0)
+           
+// PIMCmd(PIMCmdType type, PIMOpdType dst, PIMOpdType src0, PIMOpdType src1, int is_auto = 0,
+//         int dst_idx = 0, int src0_idx = 0, int src1_idx = 0)
 
 class ActPIMKernel : public IPIMCmd
 {

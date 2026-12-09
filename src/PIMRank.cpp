@@ -234,6 +234,9 @@ void PIMRank::readOpd(int pb, BurstType& bst, PIMOpdType type, BusPacket* packet
 {
     idx = getGrfIdx(idx);
 
+    // getGrfIdx gets first 3 bits
+    // getGrfIdxHigh formats it so that the 
+
     switch (type)
     {
         case PIMOpdType::A_OUT:
@@ -431,13 +434,19 @@ void PIMRank::doPIMBlock(BusPacket* packet, PIMCmd cCmd, int pimblock_id)
         BurstType bst;
         bool is_auto = (cCmd.type_ == PIMCmdType::FILL) ? true : false;
 
+        // comments are written to explain "PIMCmd(PIMCmdType::FILL, PIMOpdType::GRF_A, PIMOpdType::EVEN_BANK)"
+        
+        // read contents of even_bank into burst
         readOpd(pimblock_id, bst, cCmd.src0_, packet, cCmd.src0Idx_, is_auto, false);
         if (cCmd.isRelu_)
         {
             for (int i = 0; i < 16; i++)
                 bst.u16Data_[i] = (bst.u16Data_[i] & (1 << 15)) ? 0 : bst.u16Data_[i];
         }
+        // write contents of burst into vector register
         writeOpd(pimblock_id, bst, cCmd.dst_, packet, cCmd.dstIdx_, is_auto, false);
+
+        // "is_auto"
     }
     else if (cCmd.type_ == PIMCmdType::ADD || cCmd.type_ == PIMCmdType::MUL)
     {
@@ -446,12 +455,12 @@ void PIMRank::doPIMBlock(BusPacket* packet, PIMCmd cCmd, int pimblock_id)
         BurstType src1Bst;
 
         // using the given pim block, read data into bursts
+        
         readOpd(pimblock_id, src0Bst, cCmd.src0_, packet, cCmd.src0Idx_, cCmd.isAuto_, false);
         readOpd(pimblock_id, src1Bst, cCmd.src1_, packet, cCmd.src1Idx_, cCmd.isAuto_, false);
 
-        // using a given pim block, perform this operation between src0Bst and src1Bst and store it in dstBst
-        // bursts are temporary; after this operation, the actual data is written to aOut
-        
+        // using a given pim cmd, perform this operation between src0Bst and src1Bst and store it in dstBst
+
         if (cCmd.type_ == PIMCmdType::ADD)
             // dstBst = src0Bst + src1Bst;
             pimBlocks[pimblock_id].add(dstBst, src0Bst, src1Bst);
@@ -485,6 +494,24 @@ void PIMRank::doPIMBlock(BusPacket* packet, PIMCmd cCmd, int pimblock_id)
         }
 
         writeOpd(pimblock_id, dstBst, cCmd.dst_, packet, cCmd.dstIdx_, cCmd.isAuto_, is_mac);
+    }
+    else if (cCmd.type_ == PIMCmdType::SWP)
+    {
+        BurstType medBst;
+        BurstType dstBst;
+        BurstType src0Bst;
+        
+        // read target data for swapping into src0 and src1
+        readOpd(pimblock_id, dstBst, cCmd.dst_, packet, cCmd.dstIdx_, cCmd.isAuto_, 0);
+        readOpd(pimblock_id, src0Bst, cCmd.src0_, packet, cCmd.src0Idx_, cCmd.isAuto_, 0);
+        
+        // (1) medBst = dstBst; (2) dstBst = src0Bst; (3) src0Bst = medBst
+        // then, we discard medBst
+        pimBlocks[pimblock_id].swp(medBst, dstBst, src0Bst);
+
+        // write swap data back into banks
+        writeOpd(pimblock_id, dstBst, cCmd.dst_, packet, cCmd.dstIdx_, cCmd.isAuto_, 0);
+        writeOpd(pimblock_id, src0Bst, cCmd.src0_, packet, cCmd.src0Idx_, cCmd.isAuto_, 0);
     }
     else if (cCmd.type_ == PIMCmdType::NOP && packet->busPacketType == WRITE)
     {

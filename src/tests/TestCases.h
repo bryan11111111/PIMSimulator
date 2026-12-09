@@ -156,9 +156,9 @@ class DataDim
             case KernelType::GEMV:
             case KernelType::GEMVTREE:
             {
-                string output_dim_str = to_string(output_dim_);
+                string output_dim0_str = to_string(output_dim0_);
 
-                string in_out_dim_str = output_dim_str + "x" + input_dim_str;
+                string in_out_dim_str = output_dim0_str + "x" + input_dim_str;
 
                 if (batch_size_ > 1)
                 {
@@ -168,18 +168,18 @@ class DataDim
                                           ".npy");
                     weight_npbst_.loadFp16("data/gemv/gemv_weight_batch_" + batch_in_out_dim_str +
                                            ".npy");
-                    output_npbst_.loadFp16("data/gemv/gemv_output_batch_" + batch_in_out_dim_str +
+                    output_npbst0_.loadFp16("data/gemv/gemv_output_batch_" + batch_in_out_dim_str +
                                            ".npy");
                 }
                 else
                 {
                     input_npbst_.loadFp16("data/gemv/gemv_input_" + in_out_dim_str + ".npy");
                     weight_npbst_.loadFp16("data/gemv/gemv_weight_" + in_out_dim_str + ".npy");
-                    output_npbst_.loadFp16("data/gemv/gemv_output_" + in_out_dim_str + ".npy");
+                    output_npbst0_.loadFp16("data/gemv/gemv_output_" + in_out_dim_str + ".npy");
                 }
 
-                // output_dim_ = weight_npbst_.bShape[0];
-                output_dim_ = bShape1ToDim(output_npbst_.bShape[1]);
+                // output_dim0_ = weight_npbst_.bShape[0];
+                output_dim0_ = bShape1ToDim(output_npbst0_.bShape[1]);
                 input_dim_ = bShape1ToDim(input_npbst_.bShape[1]);
                 batch_size_ = input_npbst_.bShape[0];
                 return;
@@ -188,9 +188,9 @@ class DataDim
             {
                 input_npbst_.loadFp16("data/add/resadd_input0_" + input_dim_str + ".npy");
                 input1_npbst_.loadFp16("data/add/resadd_input1_" + input_dim_str + ".npy");
-                output_npbst_.loadFp16("data/add/resadd_output_" + input_dim_str + ".npy");
+                output_npbst0_.loadFp16("data/add/resadd_output_" + input_dim_str + ".npy");
 
-                output_dim_ = bShape1ToDim(output_npbst_.getTotalDim());
+                output_dim0_ = bShape1ToDim(output_npbst0_.getTotalDim());
                 input_dim_ = bShape1ToDim(input_npbst_.getTotalDim());
                 input1_dim_ = bShape1ToDim(input1_npbst_.getTotalDim());
 
@@ -200,9 +200,9 @@ class DataDim
             {
                 input_npbst_.loadFp16("data/mul/eltmul_input0_" + input_dim_str + ".npy");
                 input1_npbst_.loadFp16("data/mul/eltmul_input1_" + input_dim_str + ".npy");
-                output_npbst_.loadFp16("data/mul/eltmul_output_" + input_dim_str + ".npy");
+                output_npbst0_.loadFp16("data/mul/eltmul_output_" + input_dim_str + ".npy");
 
-                output_dim_ = bShape1ToDim(output_npbst_.getTotalDim());
+                output_dim0_ = bShape1ToDim(output_npbst0_.getTotalDim());
                 input_dim_ = bShape1ToDim(input_npbst_.getTotalDim());
                 input1_dim_ = bShape1ToDim(input1_npbst_.getTotalDim());
 
@@ -211,9 +211,9 @@ class DataDim
             case KernelType::RELU:
             {
                 input_npbst_.loadFp16("data/relu/relu_input_" + input_dim_str + ".npy");
-                output_npbst_.loadFp16("data/relu/relu_output_" + input_dim_str + ".npy");
+                output_npbst0_.loadFp16("data/relu/relu_output_" + input_dim_str + ".npy");
 
-                output_dim_ = bShape1ToDim(output_npbst_.getTotalDim());
+                output_dim0_ = bShape1ToDim(output_npbst0_.getTotalDim());
                 input_dim_ = bShape1ToDim(input_npbst_.getTotalDim());
 
                 return;
@@ -234,7 +234,7 @@ class DataDim
             case KernelType::GEMV:
             case KernelType::GEMVTREE:
             {
-                weight_npbst_.shape.push_back(output_dim_);
+                weight_npbst_.shape.push_back(output_dim0_);
                 weight_npbst_.shape.push_back(input_dim_);
                 weight_npbst_.loadTobShape(16);
 
@@ -254,14 +254,15 @@ class DataDim
             case KernelType::ADD:
             case KernelType::MUL:
             case KernelType::RELU:
+            case KernelType::SWP:
             {
                 input_npbst_.shape.push_back(batch_size_);
                 input_npbst_.shape.push_back(input_dim_);
                 input_npbst_.loadTobShape(16);
 
-                output_npbst_.shape.push_back(batch_size_);
-                output_npbst_.shape.push_back(output_dim_);
-                output_npbst_.loadTobShape(16);
+                output_npbst0_.shape.push_back(batch_size_);
+                output_npbst0_.shape.push_back(output_dim0_);
+                output_npbst0_.loadTobShape(16);
 
                 return;
             }
@@ -277,7 +278,8 @@ class DataDim
     NumpyBurstType input_npbst_;
     NumpyBurstType input1_npbst_;
     NumpyBurstType weight_npbst_;
-    NumpyBurstType output_npbst_;
+    NumpyBurstType output_npbst0_;
+    NumpyBurstType output_npbst1_;
 
     /* dump */
     NumpyBurstType preloaded_npbst_;
@@ -286,21 +288,25 @@ class DataDim
 
     size_t burst_cnt_;
     BurstType* preloaded_bst_;
-    BurstType* result_;
-    BurstType* reduced_result_;
+    BurstType* result0_;
+    BurstType* result1_;
+    BurstType* reduced_result0_;
+    BurstType* reduced_result1_;
 
     /* dim */
-    unsigned long output_dim_;
+    unsigned long output_dim0_;
+    unsigned long output_dim1_;
     int input_dim_;
     int input1_dim_;
     int batch_size_;
     bool used_data_;
 
-    DataDim(KernelType kn_type, uint32_t batch_size, uint32_t output_dim, uint32_t input_dim,
+    DataDim(KernelType kn_type, uint32_t batch_size, uint32_t output_dim0, uint32_t output_dim1, uint32_t input_dim,
             bool used_data)
     {
         batch_size_ = batch_size;
-        output_dim_ = output_dim;
+        output_dim0_ = output_dim0;
+        output_dim1_ = output_dim1;
         input_dim_ = input_dim;
         used_data_ = used_data;
 
@@ -337,25 +343,27 @@ class DataDim
             case KernelType::GEMV:
             case KernelType::GEMVTREE:
             {
-                cout << "  Weight data dimension : " << output_dim_ << "x" << input_dim_ << endl;
+                cout << "  Weight data dimension : " << output_dim0_ << "x" << input_dim_ << endl;
                 if (batch_size_ > 1)
                 {
                     cout << "  Input data dimension : " << input_dim_ << "x" << batch_size_ << endl;
-                    cout << "  Output data dimension : " << output_dim_ << "x" << batch_size_
+                    cout << "  Output data dimension : " << output_dim0_ << "x" << batch_size_
                          << endl;
                 }
                 else
                 {
                     cout << "  Input data dimension : " << input_dim_ << endl;
-                    cout << "  Output data dimension : " << output_dim_ << endl;
+                    cout << "  Output data dimension : " << output_dim0_ << endl;
                 }
                 break;
             }
             case KernelType::MUL:
             case KernelType::ADD:
+            case KernelType::SWP:
             case KernelType::RELU:
             {
-                cout << "  Input/output data dimension : " << output_dim_ << endl;
+                cout << "  Input/output data dimension : " << output_dim0_ << endl;
+                cout << "2:Input/output data dimension : " << output_dim1_ << endl;
                 break;
             }
             default:

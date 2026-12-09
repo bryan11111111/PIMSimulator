@@ -40,7 +40,11 @@ enum class PIMCmdType
     REV5,
     REV6,
     JUMP,
-    EXIT
+    EXIT,
+
+    // CUSTOM
+
+    SWP
 };
 
 enum class PIMOpdType
@@ -227,6 +231,8 @@ class PIMCmd
             case PIMCmdType::MAC:
                 return "MAC";
             case PIMCmdType::MAD:
+                return "MAD";
+            case PIMCmdType::SWP:
                 return "MAD";
             default:
                 return "NOT_DEFINED";

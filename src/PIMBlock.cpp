@@ -106,32 +106,22 @@ void PIMBlock::mad(BurstType& dstBst, BurstType& src0Bst, BurstType& src1Bst, Bu
         dstBst = src0Bst * src1Bst + src2Bst;
 }
 
+void PIMBlock::swp(BurstType& dstBst, BurstType& src0Bst, BurstType& src1Bst)
+{
+    // dstBst is a medium
+    // we want to swap src0 and src1
+
+    dstBst = src0Bst;
+    src0Bst = src1Bst;
+    src1Bst = dstBst;
+}
+
 short iroot2;
 void pimblock_defSqrt2FromCfg() {
     iroot2 = std::round(
         std::pow(2.0, getConfigParam(UINT, "NUM_BIT_FIDELITY") - 1)
         / std::sqrt(2.0)
     );
-}
-
-void PIMBlock::hmd(BurstType& src0Bst, BurstType& src1Bst) {
-    if (pimPrecision_ == FP16) {
-        for (int i = 0; i < 16; i++) {
-            fp16 src0BstCpy = src0Bst.fp16Data_[i];
-            src0Bst.fp16Data_[i] = (src0Bst.fp16Data_[i] + src1Bst.fp16Data_[i]) * iroot2;
-            src1Bst.fp16Data_[i] = (src0BstCpy - src1Bst.fp16Data_[i]) * iroot2;
-        }
-    } else if (pimPrecision_ == FP32) {
-        for (int i = 0; i < 8; i++) {
-            float src0BstCpy = src0Bst.fp32Data_[i];
-            src0Bst.fp32Data_[i] = (src0Bst.fp32Data_[i] + src1Bst.fp32Data_[i]) * iroot2;
-            src1Bst.fp32Data_[i] = (src0BstCpy - src1Bst.fp32Data_[i]) * iroot2;
-        }
-    } else {
-        BurstType src0BstCpy = src0Bst;
-        src0Bst = (src0Bst + src1Bst) * iroot2;
-        src1Bst = (src0BstCpy + src1Bst * -1) * iroot2;
-    }
 }
 
 std::string PIMBlock::print()

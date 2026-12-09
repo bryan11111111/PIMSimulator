@@ -330,7 +330,7 @@ void PIMKernel::preloadNoReplacement(NumpyBurstType* operand, unsigned starting_
     for (int x = 0; x < operand->getTotalDim(); x++)
     {
         uint64_t addr = init_addr + x * transaction_size_;
-        mem_->addTransaction(true, addr, &operand->bData[x]);
+        mem_->addTransaction(true, addr, &operand->bData[x]); // write data to row
     }
 }
 /*
@@ -497,7 +497,7 @@ void PIMKernel::readResult(BurstType* resultBst, pimBankType pb_type, int output
 }
 
 void PIMKernel::executeEltwise(int dim, pimBankType pb_type, KernelType ktype, int input0_row,
-                               int result_row, int input1_row)
+                               int result_row, int input1_row, int result_row1)
 {
     int num_tile = dim / (num_banks_ * num_pim_chans_ * num_pim_ranks_ * num_grf_);
     int num_jump_to_be_taken = num_tile - 1;
@@ -508,13 +508,19 @@ void PIMKernel::executeEltwise(int dim, pimBankType pb_type, KernelType ktype, i
 
     parkIn();
     changePIMMode(dramMode::SB, dramMode::HAB);
-    programCrf(pim_cmds);
+    programCrf(pim_cmds); // this executes the pim commands presumably, and then the condition below makes the
+    // transactions for the operations?
     changePIMMode(dramMode::HAB, dramMode::HAB_PIM);
 
     if (ktype == KernelType::ADD || ktype == KernelType::MUL)
         computeAddOrMul(num_tile, input0_row, result_row, input1_row);
     else if (ktype == KernelType::RELU)
         computeRelu(num_tile, input0_row, result_row);
+    else if (ktype == KernelType::SWP) {
+        // perform swap
+        std::cout << "yooo!!!" << "\n"; 
+    }
+
     /*
        else if (ktype == KernelType::BN)
        computeBn(num_tile, input0_row, result_row);

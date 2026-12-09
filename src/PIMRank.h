@@ -103,7 +103,10 @@ class PIMRank : public SimulatorObject
     }
     unsigned inline getGrfIdxHigh(unsigned r, unsigned c)
     {
-        return ((r & 0x1) << 2 | ((c >> 3) & 0x3));
+        return ((r & 0x1) << 2 | ((c >> 3) & 0x3)); // max value of 0b111
+
+        // row contributes either 0b1 or 0b0 (parity)
+        // column contributes 0b11000, shifted over to 11
     }
     unsigned inline isReservedRA(unsigned row)
     {

@@ -275,7 +275,7 @@ Here, the buffer must be at least 256bit size container.
 
 * A similar procedure at the source level can be found in `src/tests/PIMKernel.cpp`.
 ```C
-    /* Example Code - PIMKernel::executeELtwise() */
+    /* Example Code - PIMKernel::executeEltwise() */
 
     parkIn();
     changePIMMode(dramMode::SB, dramMode::HAB);      // Switch to HAB

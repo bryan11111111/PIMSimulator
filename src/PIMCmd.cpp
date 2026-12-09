@@ -43,6 +43,7 @@ void PIMCmd::fromInt(uint32_t val)
 
         case PIMCmdType::FILL:
         case PIMCmdType::MOV:
+        case PIMCmdType::SWP:
             dst_ = PIMOpdType(fromBit(val, 3, 25));
             src0_ = PIMOpdType(fromBit(val, 3, 22));
             isRelu_ = fromBit(val, 1, 12);
@@ -74,7 +75,7 @@ void PIMCmd::validationCheck() const
 {
     if (type_ == PIMCmdType::MOV || type_ == PIMCmdType::FILL)
     {
-        if (dst_ == PIMOpdType::EVEN_BANK || dst_ == PIMOpdType::ODD_BANK)
+        if (dst_ == PIMOpdType::EVEN_BANK || dst_ == PIMOpdType::ODD_BANK) // ???
         {
             if (src0_ == PIMOpdType::GRF_A || src0_ == PIMOpdType::GRF_B ||
                 src1_ == PIMOpdType::GRF_A || src1_ == PIMOpdType::GRF_B ||
@@ -116,6 +117,7 @@ uint32_t PIMCmd::toInt() const
             break;
 
         case PIMCmdType::FILL:
+        case PIMCmdType::SWP:
         case PIMCmdType::MOV:
             val |= toBit(int(dst_), 3, 25);
             val |= toBit(int(src0_), 3, 22);
