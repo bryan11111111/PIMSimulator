@@ -146,7 +146,7 @@ class PIMKernelFixture : public testing::Test
                                  0);
                 break;
             }
-            case KernelType::SWP:
+            case KernelType::CPY:
             {
                 int input_row0 = 0;
                 int input_row1 = 128;
@@ -208,7 +208,7 @@ class PIMKernelFixture : public testing::Test
             case KernelType::ADD:
             case KernelType::MUL:
             case KernelType::RELU:
-            case KernelType::SWP:
+            case KernelType::CPY:
             {
                 for (int i = 0; i < num_tests; i++)
                 {
@@ -249,7 +249,7 @@ class PIMKernelFixture : public testing::Test
             case KernelType::ADD:
             case KernelType::MUL:
             case KernelType::RELU:
-            case KernelType::SWP:
+            case KernelType::CPY:
             {
                 for (int i = 0; i < num_tests0; i++)
                 {

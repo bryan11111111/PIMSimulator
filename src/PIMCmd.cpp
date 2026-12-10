@@ -43,7 +43,7 @@ void PIMCmd::fromInt(uint32_t val)
 
         case PIMCmdType::FILL:
         case PIMCmdType::MOV:
-        case PIMCmdType::SWP:
+        case PIMCmdType::CPY:
             dst_ = PIMOpdType(fromBit(val, 3, 25));
             src0_ = PIMOpdType(fromBit(val, 3, 22));
             isRelu_ = fromBit(val, 1, 12);
@@ -117,7 +117,7 @@ uint32_t PIMCmd::toInt() const
             break;
 
         case PIMCmdType::FILL:
-        case PIMCmdType::SWP:
+        case PIMCmdType::CPY:
         case PIMCmdType::MOV:
             val |= toBit(int(dst_), 3, 25);
             val |= toBit(int(src0_), 3, 22);

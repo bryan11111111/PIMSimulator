@@ -33,7 +33,7 @@
 sim
 
 # Temporary or Utility files
-*.swp
+*.cpy
 *.orig
 tags
 .sconsign.dblite

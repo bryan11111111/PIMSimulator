@@ -91,6 +91,6 @@ enum class KernelType
     GEMV,
     MUL,
     GEMVTREE,
-    SWP,
+    CPY,
 };
 #endif

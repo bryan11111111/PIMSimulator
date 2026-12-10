@@ -88,8 +88,8 @@ class EltwiseSwapPIMKernel : public IPIMCmd
     {
         vector<PIMCmd> pim_cmds;
         vector<PIMCmd> tmp_cmds{
-            // swaps even and odd banks.
-            PIMCmd(PIMCmdType::SWP, PIMOpdType::EVEN_BANK, PIMOpdType::ODD_BANK),
+            // copies even and odd banks.
+            PIMCmd(PIMCmdType::CPY, PIMOpdType::EVEN_BANK, PIMOpdType::ODD_BANK),
             PIMCmd(PIMCmdType::NOP, 7)};
         pim_cmds.assign(tmp_cmds.begin(), tmp_cmds.end());
         return pim_cmds;

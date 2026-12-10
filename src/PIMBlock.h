@@ -48,7 +48,7 @@ class PIMBlock
     void mad(BurstType& dstBst, BurstType& src0Bst, BurstType& src1Bst, BurstType& src2Bst);
 
     // utility
-    void swp(BurstType& dstBst, BurstType& src0Bst, BurstType& src1Bst);
+    void cpy(BurstType& dstBst, BurstType& src0Bst);
 
     // quantum
     void hmd(BurstType& src0Bst, BurstType& src1Bst);

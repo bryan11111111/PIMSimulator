@@ -36,7 +36,7 @@ vector<PIMCmd> PIMCmdGen::getPIMCmds(KernelType ktype, int num_jump_to_be_taken,
         case KernelType::ADD:
             pim_kernel = make_unique<EltwisePIMKernel>(ktype);
             break;
-        case KernelType::SWP:
+        case KernelType::CPY:
             pim_kernel = make_unique<EltwiseSwapPIMKernel>(ktype);
             break;
         case KernelType::GEMV:

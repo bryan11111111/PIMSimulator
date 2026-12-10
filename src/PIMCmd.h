@@ -44,7 +44,7 @@ enum class PIMCmdType
 
     // CUSTOM
 
-    SWP
+    CPY
 };
 
 enum class PIMOpdType
@@ -232,7 +232,7 @@ class PIMCmd
                 return "MAC";
             case PIMCmdType::MAD:
                 return "MAD";
-            case PIMCmdType::SWP:
+            case PIMCmdType::CPY:
                 return "MAD";
             default:
                 return "NOT_DEFINED";

@@ -254,7 +254,7 @@ class DataDim
             case KernelType::ADD:
             case KernelType::MUL:
             case KernelType::RELU:
-            case KernelType::SWP:
+            case KernelType::CPY:
             {
                 input_npbst_.shape.push_back(batch_size_);
                 input_npbst_.shape.push_back(input_dim_);
@@ -359,7 +359,7 @@ class DataDim
             }
             case KernelType::MUL:
             case KernelType::ADD:
-            case KernelType::SWP:
+            case KernelType::CPY:
             case KernelType::RELU:
             {
                 cout << "  Input/output data dimension : " << output_dim0_ << endl;

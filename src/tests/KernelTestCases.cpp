@@ -150,7 +150,7 @@ TEST_F(PIMKernelFixture, relu)
     delete dim_data;
 }
 
-TEST_F(PIMKernelFixture, swp)
+TEST_F(PIMKernelFixture, cpy)
 {
     shared_ptr<PIMKernel> kernel = make_pim_kernel();
 
@@ -159,15 +159,15 @@ TEST_F(PIMKernelFixture, swp)
     uint32_t output_dim1 = 1024 * 1024;
     uint32_t input_dim = output_dim0;
 
-    DataDim *dim_data = new DataDim(KernelType::SWP, batch_size, output_dim0, output_dim1, input_dim, true);
-    dim_data->printDim(KernelType::SWP);
+    DataDim *dim_data = new DataDim(KernelType::CPY, batch_size, output_dim0, output_dim1, input_dim, true);
+    dim_data->printDim(KernelType::CPY);
 
-    getResultPIM(KernelType::SWP, dim_data, kernel, result0_, result1_);
+    getResultPIM(KernelType::CPY, dim_data, kernel, result0_, result1_);
     kernel->runPIM();
 
     testStatsClear();
     expectAccuracy(
-        KernelType::SWP,
+        KernelType::CPY,
         dim_data->dimTobShape(output_dim0), dim_data->dimTobShape(output_dim1),
         dim_data->output_npbst0_, dim_data->output_npbst1_
     );

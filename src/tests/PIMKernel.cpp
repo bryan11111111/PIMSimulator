@@ -516,8 +516,8 @@ void PIMKernel::executeEltwise(int dim, pimBankType pb_type, KernelType ktype, i
         computeAddOrMul(num_tile, input0_row, result_row, input1_row);
     else if (ktype == KernelType::RELU)
         computeRelu(num_tile, input0_row, result_row);
-    else if (ktype == KernelType::SWP) {
-        // perform swap
+    else if (ktype == KernelType::CPY) {
+        // perform cpy
         std::cout << "yooo!!!" << "\n"; 
     }
 

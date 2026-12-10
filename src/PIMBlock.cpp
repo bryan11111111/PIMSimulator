@@ -106,14 +106,12 @@ void PIMBlock::mad(BurstType& dstBst, BurstType& src0Bst, BurstType& src1Bst, Bu
         dstBst = src0Bst * src1Bst + src2Bst;
 }
 
-void PIMBlock::swp(BurstType& dstBst, BurstType& src0Bst, BurstType& src1Bst)
+void PIMBlock::cpy(BurstType& dstBst, BurstType& src0Bst)
 {
     // dstBst is a medium
-    // we want to swap src0 and src1
+    // we want to cpy src0 and src1
 
     dstBst = src0Bst;
-    src0Bst = src1Bst;
-    src1Bst = dstBst;
 }
 
 short iroot2;

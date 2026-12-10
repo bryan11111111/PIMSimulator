@@ -88,9 +88,9 @@ class PIMBenchTestCase
         {
             return string{"RELU"};
         }
-        else if (k == KernelType::SWP)
+        else if (k == KernelType::CPY)
         {
-            return string{"SWP"};
+            return string{"CPY"};
         }
         else
         {

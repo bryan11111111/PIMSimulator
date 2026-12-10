@@ -495,23 +495,16 @@ void PIMRank::doPIMBlock(BusPacket* packet, PIMCmd cCmd, int pimblock_id)
 
         writeOpd(pimblock_id, dstBst, cCmd.dst_, packet, cCmd.dstIdx_, cCmd.isAuto_, is_mac);
     }
-    else if (cCmd.type_ == PIMCmdType::SWP)
+    else if (cCmd.type_ == PIMCmdType::CPY)
     {
-        BurstType medBst;
         BurstType dstBst;
         BurstType src0Bst;
         
-        // read target data for swapping into src0 and src1
-        readOpd(pimblock_id, dstBst, cCmd.dst_, packet, cCmd.dstIdx_, cCmd.isAuto_, 0);
         readOpd(pimblock_id, src0Bst, cCmd.src0_, packet, cCmd.src0Idx_, cCmd.isAuto_, 0);
         
-        // (1) medBst = dstBst; (2) dstBst = src0Bst; (3) src0Bst = medBst
-        // then, we discard medBst
-        pimBlocks[pimblock_id].swp(medBst, dstBst, src0Bst);
+        pimBlocks[pimblock_id].cpy(dstBst, src0Bst);
 
-        // write swap data back into banks
         writeOpd(pimblock_id, dstBst, cCmd.dst_, packet, cCmd.dstIdx_, cCmd.isAuto_, 0);
-        writeOpd(pimblock_id, src0Bst, cCmd.src0_, packet, cCmd.src0Idx_, cCmd.isAuto_, 0);
     }
     else if (cCmd.type_ == PIMCmdType::NOP && packet->busPacketType == WRITE)
     {
